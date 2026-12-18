@@ -1,0 +1,517 @@
+@import "tailwindcss";
+
+/* ───────── tokens (overridden inline from Settings) ───────── */
+:root {
+  --accent: #3d8bff;
+  --accent-hi: color-mix(in oklab, var(--accent) 68%, white);
+  --accent-dim: color-mix(in oklab, var(--accent) 30%, transparent);
+  --ink: #f6f8fb;
+  --ink2: rgb(236 241 248 / 0.72);
+  --ink3: rgb(236 241 248 / 0.48);
+  --warn: #f5a524;
+  --bad: #ff5d6c;
+  --ok: #3dd68c;
+  --blur: 0px;
+  --bf: none;
+  --glass: 0.1;
+  --tint: 0.2;
+  --tint-rgb: 17 20 27;
+  --hair: rgb(255 255 255 / 0.16);
+  --hair-soft: rgb(255 255 255 / 0.08);
+  --radius: 20px;
+  --gap: 12px;
+  --ui: 1;
+  --sans: "Geist Variable", system-ui, sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, monospace;
+}
+
+/* the window itself is transparent: the OS backdrop (acrylic / mica) shows through */
+html, body, #root { height: 100%; margin: 0; overflow: hidden; background: transparent; }
+body { color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; user-select: none; cursor: default; }
+input, textarea, button, select { font: inherit; color: inherit; }
+::selection { background: var(--accent-dim); }
+
+/* ───────── opaque fallbacks, used only when the backdrop is "None" ───────── */
+.wall-aero {
+  background:
+    radial-gradient(1000px 600px at 8% -10%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 62%),
+    radial-gradient(900px 620px at 100% 110%, color-mix(in oklab, var(--accent) 12%, transparent), transparent 60%),
+    linear-gradient(165deg, #12151b 0%, #0c0e13 100%);
+}
+.wall-graphite {
+  background:
+    radial-gradient(1000px 600px at 12% -8%, rgb(255 255 255 / 0.05), transparent 62%),
+    linear-gradient(165deg, #15171b 0%, #0d0e11 100%);
+}
+.wall-obsidian { background: #09090b; }
+.wall-cork { background: #2b2520; }
+
+/* ───────── cork board (wallpaper "cork") ───────── */
+.corkboard { position: absolute; inset: 0; overflow: hidden; contain: strict; }
+.corkboard .cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cork-area { position: absolute; overflow: hidden; }
+/* the frame stands proud of the cork: it shades the top and left edges */
+.cork-lip { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 9px 12px -6px rgb(40 22 6 / 0.55), inset 8px 0 10px -6px rgb(40 22 6 / 0.45), inset 0 -3px 6px -4px rgb(40 22 6 / 0.3), inset -3px 0 6px -4px rgb(40 22 6 / 0.3); }
+.cork-items { position: absolute; inset: 0; }
+.cork-item { position: absolute; transform-origin: 0 0; --lift: 0; --ry: 0; }
+.cork-item.held { will-change: transform; }
+.cork-item img { display: block; width: 100%; height: auto; pointer-events: none; }
+
+/* paper: a contact shadow near the pin, deeper shadows under the lifted, curling bottom corners */
+.paper { position: relative; background: #f4f1ea; transform: perspective(1100px) rotateX(3deg); transform-origin: 50% 0;
+  box-shadow: 0 1px 1px rgb(0 0 0 / calc(0.3 - var(--lift) * 0.25)),
+    calc(var(--lift) * 8px) calc(3px + var(--lift) * 26px) calc(6px + var(--lift) * 30px) calc(-2px - var(--lift) * 4px) rgb(30 15 0 / calc(0.35 + var(--lift) * 0.12)); }
+/* curl shadows live on the wrapper: the paper's own transform would paint them over the paper */
+.cork-item.sheet::before, .cork-item.sheet::after { content: ""; position: absolute; z-index: -1; bottom: 9px; width: 44%; height: 30%; max-height: 90px;
+  box-shadow: 0 14px 12px rgb(25 12 0 / 0.5); opacity: calc(1 - var(--lift)); }
+.cork-item.sheet::before { left: 5px; transform: rotate(-3.5deg) skewX(-8deg); }
+.cork-item.sheet::after { right: 5px; transform: rotate(3.5deg) skewX(8deg); }
+.cork-item.sheet.is-note::before, .cork-item.sheet.is-note::after { box-shadow: 0 18px 14px rgb(25 12 0 / 0.5); }
+/* curvature: lit near the pin, falling into shade where the paper curls off the cork */
+.paper-shade { position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(70% 50% at 50% 0%, rgb(255 255 255 / 0.10), transparent 70%),
+    radial-gradient(40% 26% at 0% 100%, rgb(255 255 255 / 0.16), transparent 70%),
+    radial-gradient(40% 26% at 100% 100%, rgb(255 255 255 / 0.12), transparent 70%),
+    linear-gradient(180deg, transparent 60%, rgb(0 0 0 / 0.10) 92%, rgb(0 0 0 / 0.04)),
+    linear-gradient(90deg, rgb(0 0 0 / 0.06), transparent 10%, transparent 90%, rgb(0 0 0 / 0.08)); }
+/* sticky notes: adhesive strip keeps the top flat, the bottom lifts more */
+.paper.note { background: #f7e07a; transform: perspective(900px) rotateX(7deg); }
+.blank { display: grid; place-items: center; padding: 10%; outline: 1.5px dashed rgb(90 75 55 / 0.45); outline-offset: -7px; }
+.blank span { font-family: var(--sans); font-size: 0.66rem; line-height: 1.35; text-align: center; color: rgb(70 58 42 / 0.85); }
+.blank b { font-family: var(--mono); font-weight: 500; font-size: 0.6rem; color: rgb(70 58 42 / 0.6); }
+.paper.note .blank { background: #f7e07a; }
+.corkpin { position: absolute; z-index: 2; pointer-events: none; overflow: visible; }
+
+/* keychains hang from their pin on a split ring; the shadow follows the cut-out */
+/* cut-outs: laminated tags and keychains photographed on their own, hanging from a pin through the clip or ring.
+   The shadow follows the real outline and grows and drifts as the thing is lifted toward you. */
+.cutout { position: relative; }
+.cutout > img { width: 100%; height: 100%; object-fit: contain;
+  filter: drop-shadow(calc(2px + var(--lift) * 10px) calc(5px + var(--lift) * 24px) calc(3px + var(--lift) * 14px) rgb(25 12 0 / calc(0.5 - var(--lift) * 0.12))); }
+.cutout-item.hang .cutout > img { filter: drop-shadow(calc(3px + var(--lift) * 10px) calc(7px + var(--lift) * 24px) calc(4px + var(--lift) * 14px) rgb(25 12 0 / 0.55)); }
+/* glossy photo paper and laminate: a soft glare that slides as the item leans */
+.sheen { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(112deg, transparent 32%, rgb(255 255 255 / 0.16) 44%, rgb(255 255 255 / 0.04) 52%, transparent 62%);
+  background-size: 260% 100%; background-position: calc(60% - var(--ry) * 3%) 0;
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; opacity: calc(0.55 + var(--lift) * 0.45); }
+
+/* ───────── liquid glass ─────────
+   A panel is: a faint cool tint, a vertical light falloff, a lit rim whose brightness follows an
+   imagined light from the top-left, a thin top-edge highlight and a soft inner glow. */
+.glass {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--radius);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / calc(var(--glass) * 1.25)) 0%, rgb(255 255 255 / calc(var(--glass) * 0.3)) 42%, rgb(255 255 255 / calc(var(--glass) * 0.55)) 100%),
+    rgb(var(--tint-rgb) / var(--tint));
+  -webkit-backdrop-filter: var(--bf);
+  backdrop-filter: var(--bf);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.34),
+    inset 0 0 0 1px rgb(255 255 255 / 0.05),
+    inset 0 -1px 0 rgb(0 0 0 / 0.28),
+    inset 0 22px 34px -26px rgb(255 255 255 / 0.2),
+    0 14px 34px -18px rgb(0 0 0 / 0.55);
+}
+/* lit rim: bright where light hits (top-left, bottom-right bounce), faint elsewhere */
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(150deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.1) 26%, rgb(255 255 255 / 0.04) 62%, rgb(255 255 255 / 0.22) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* soft specular bloom in the top-left corner */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(90% 70% at 0% 0%, rgb(255 255 255 / calc(var(--glass) * 0.9)) 0%, transparent 60%);
+}
+.sheet .glass { box-shadow: none; border-radius: var(--radius); }
+.sheet .glass::before, .sheet .glass::after { display: none; }
+.sheet .glass { border: 1px solid var(--hair); border-width: 0 1px 1px 0; }
+.drag * { pointer-events: none; }
+.dim-on, .dim-on * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* ───────── type ───────── */
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.label {
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  font-weight: 550;
+}
+.t-over { color: var(--bad); }
+.t-hot { color: var(--warn); }
+.t-soon { color: var(--accent-hi); }
+.t-ok { color: var(--ink2); }
+.dim-text { color: var(--ink2); }
+.faint { color: var(--ink3); }
+
+/* ───────── panel scaffolding ───────── */
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 2.6rem;
+  padding: 0 1rem;
+  flex: none;
+}
+.panel-code { color: var(--accent-hi); }
+.panel-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+.scroll::-webkit-scrollbar, .panel-body::-webkit-scrollbar { width: 6px; height: 6px; }
+.scroll::-webkit-scrollbar-thumb, .panel-body::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.16); border-radius: 3px; }
+
+/* ───────── controls: flat translucent, no gloss ───────── */
+.iconbtn {
+  display: inline-grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  color: var(--ink2);
+  background: transparent;
+  cursor: pointer;
+  flex: none;
+}
+.iconbtn:hover { background: rgb(255 255 255 / 0.1); color: var(--ink); }
+.iconbtn.on { color: #fff; background: var(--accent-dim); border-color: color-mix(in oklab, var(--accent) 55%, transparent); }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  background: rgb(255 255 255 / 0.08);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  font-weight: 550;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover { background: rgb(255 255 255 / 0.15); }
+.btn:active { transform: translateY(1px); }
+.btn-accent { background: var(--accent); border-color: color-mix(in oklab, var(--accent) 70%, white); color: #fff; }
+.btn-accent:hover { background: color-mix(in oklab, var(--accent) 88%, white); }
+.btn-ghost { background: transparent; border-color: var(--hair-soft); }
+.input {
+  width: 100%;
+  min-height: 2.05rem;
+  padding: 0 0.8rem;
+  border-radius: calc(var(--radius) * 0.6);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: rgb(0 0 0 / 0.22);
+  outline: none;
+  user-select: text;
+}
+.input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+.input::placeholder { color: var(--ink3); }
+textarea.input { padding: 0.55rem 0.8rem; resize: none; }
+select.input option { background: #14171d; color: #f6f8fb; }
+.chip {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.8rem;
+  height: 1.25rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  color: var(--ink2);
+}
+.chip-p1 { background: var(--accent); border-color: transparent; color: #fff; }
+.chip-p2 { color: var(--accent-hi); border-color: color-mix(in oklab, var(--accent) 50%, transparent); }
+.chip-p3 { color: var(--ink3); }
+
+.check {
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink3);
+  display: grid;
+  place-items: center;
+  flex: none;
+  cursor: pointer;
+}
+.check:hover { border-color: var(--accent-hi); }
+.check.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.row { display: flex; align-items: center; gap: 0.65rem; padding: 0.42rem 1rem; border-top: 1px solid var(--hair-soft); min-height: 2.7rem; }
+.row:hover { background: rgb(255 255 255 / 0.05); }
+.row .rowact { opacity: 0; transition: opacity 0.12s; }
+.row:hover .rowact { opacity: 1; }
+
+.seg { display: grid; gap: 3px; height: 0.9rem; }
+.seg > i { background: rgb(255 255 255 / 0.12); border-radius: 3px; }
+.seg > i.f { background: var(--accent); }
+.bar { height: 0.3rem; background: rgb(255 255 255 / 0.12); border-radius: 999px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.bar.warn > i { background: var(--warn); }
+.bar.bad > i { background: var(--bad); }
+
+.tab { padding: 0.22rem 0.65rem; font-family: var(--sans); font-size: 0.7rem; font-weight: 550; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink3); border-radius: 999px; cursor: pointer; background: none; border: 0; }
+.tab.on { color: var(--ink); background: rgb(255 255 255 / 0.12); }
+.tab:hover { color: var(--ink); }
+
+.dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--ok); flex: none; }
+.dot.off { background: var(--ink3); }
+
+.md h1, .md h2, .md h3 { font-weight: 600; margin: 0.6rem 0 0.25rem; line-height: 1.2; }
+.md h1 { font-size: 1.25rem; } .md h2 { font-size: 1.1rem; } .md h3 { font-size: 0.95rem; color: var(--accent-hi); }
+.md p { margin: 0.2rem 0; line-height: 1.45; }
+.md ul { margin: 0.2rem 0; padding-left: 1.1rem; list-style: square; }
+.md code { font-family: var(--mono); background: rgb(0 0 0 / 0.3); padding: 0 0.25rem; border-radius: 4px; font-size: 0.85em; }
+.md a { color: var(--accent-hi); text-decoration: underline; }
+.md .task { display: flex; gap: 0.5rem; align-items: center; margin: 0.15rem 0; cursor: pointer; }
+.md .task.done span { text-decoration: line-through; color: var(--ink3); }
+.md blockquote { border-left: 2px solid var(--accent); margin: 0.3rem 0; padding-left: 0.6rem; color: var(--ink2); }
+
+.toast { position: fixed; left: 50%; bottom: 7rem; transform: translateX(-50%); z-index: 90; padding: 0.45rem 1rem; font-family: var(--sans); font-weight: 600; font-size: 0.78rem; letter-spacing: 0.08em; border-radius: 999px; background: rgb(var(--tint-rgb) / 0.92); border: 1px solid var(--accent); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* burn-in: static chrome drifts in strength over hours (--chrome set from App) */
+.glass::after, .label { opacity: var(--chrome, 1); transition: opacity 60s linear; }
+.spin { animation: tb-spin 1s linear infinite; }
+@keyframes tb-spin { to { transform: rotate(360deg); } }
+
+/* ═════════ paper look: the board is the interface (wallpaper "cork") ═════════
+   Ink on paper. Every control keeps its function; only its drawing changes. */
+@font-face { font-family: "Hand"; src: local("Ink Free"), local("Segoe Print"); }
+.paperui {
+  --ink: #2a2622;
+  --ink2: rgb(42 38 34 / 0.74);
+  --ink3: rgb(42 38 34 / 0.5);
+  --hair: rgb(40 30 20 / 0.22);
+  --hair-soft: rgb(40 30 20 / 0.12);
+  --accent-hi: color-mix(in oklab, var(--accent) 80%, black);
+  --accent-dim: color-mix(in oklab, var(--accent) 22%, transparent);
+  --warn: #b45f06;
+  --bad: #c0262d;
+  --ok: #1f8a4c;
+  color: var(--ink);
+}
+/* panels lose their glass entirely: the paper object underneath is the surface */
+.paperui .glass { background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.paperui .pobj:not(.skin-receipt) > .glass { height: 100%; }
+.paperui .glass::before, .paperui .glass::after { display: none !important; }
+.paperui .label { color: var(--ink3); }
+/* widgets paint a few strips with the glass tint inline; on paper they go clear */
+.paperui [style*="tint-rgb"] { background: transparent !important; }
+.paperui .iconbtn { color: var(--ink2); }
+.paperui .iconbtn:hover { background: rgb(0 0 0 / 0.07); color: var(--ink); }
+.paperui .btn { background: rgb(0 0 0 / 0.04); border-color: rgb(40 30 20 / 0.28); color: var(--ink); }
+.paperui .btn:hover { background: rgb(0 0 0 / 0.08); }
+.paperui .btn-accent { background: var(--accent); color: #fff; border-color: transparent; }
+.paperui .input { background: rgb(255 255 255 / 0.35); border-color: rgb(40 30 20 / 0.22); color: var(--ink); }
+.paperui .input::placeholder { color: rgb(42 38 34 / 0.42); }
+.paperui .chip { border-color: rgb(40 30 20 / 0.3); color: var(--ink2); }
+.paperui .chip-p1 { background: var(--bad); color: #fff; border-color: transparent; }
+.paperui .chip-p2 { color: var(--accent-hi); border-color: color-mix(in oklab, var(--accent) 60%, transparent); }
+.paperui .check { border-color: rgb(42 38 34 / 0.55); border-radius: 3px; background: rgb(255 255 255 / 0.4); }
+.paperui .check.on { background: transparent; border-color: rgb(42 38 34 / 0.55); color: var(--accent-hi); }
+.paperui .row:hover { background: rgb(0 0 0 / 0.035); }
+.paperui .tab.on { background: rgb(0 0 0 / 0.08); color: var(--ink); }
+.paperui .bar, .paperui .seg > i { background: rgb(0 0 0 / 0.1); }
+.paperui .md code { background: rgb(0 0 0 / 0.07); }
+.paperui .scroll::-webkit-scrollbar-thumb, .paperui .panel-body::-webkit-scrollbar-thumb { background: rgb(0 0 0 / 0.18); }
+.paperui select.input option { background: #fbfaf6; color: #2a2622; }
+.paperui .t-over { color: var(--bad); }
+.paperui .t-hot { color: var(--warn); }
+.paperui .t-ok { color: var(--ink2); }
+
+/* object shell: held things ride up with their pin pulled; dropping pushes the pin back in */
+.cork-item { cursor: grab; }
+.cork-item.held { cursor: grabbing; }
+.corkpin { transition: transform 0.14s ease-out; transform-origin: 15px 12.5px; }
+.cork-item.held .corkpin { transform: translate(-1px, -6px) scale(1.16); }
+.cork-item.pinning .corkpin { animation: pin-press 0.34s cubic-bezier(0.3, 0.7, 0.4, 1.4); }
+@keyframes pin-press { 0% { transform: translate(-1px, -6px) scale(1.16); } 55% { transform: translate(0, 1px) scale(0.94); } 100% { transform: none; } }
+.pobj { position: relative; height: 100%; display: flex; flex-direction: column; overflow: hidden;
+  box-shadow: 0 1px 1px rgb(0 0 0 / calc(0.28 - var(--lift) * 0.22)),
+    calc(var(--lift) * 8px) calc(4px + var(--lift) * 26px) calc(8px + var(--lift) * 30px) calc(-3px - var(--lift) * 4px) rgb(30 15 0 / calc(0.38 + var(--lift) * 0.1)); }
+.pobj > .glass { flex: 1; }
+.pobj .panel-head { cursor: grab; }
+
+/* receipt: thermal paper strips, taped flat, torn ends */
+.skin-receipt { background: #f6f5f0; height: auto;
+  clip-path: polygon(0.4% 0, 99.6% 0, 100% 12%, 99.6% 25%, 100% 38%, 99.5% 50%, 100% 63%, 99.6% 76%, 100% 88%, 99.6% 100%, 0.4% 100%, 0 88%, 0.4% 75%, 0 62%, 0.5% 50%, 0 37%, 0.4% 25%, 0 12%);
+  background-image: linear-gradient(180deg, rgb(0 0 0 / 0.025), transparent 30%, transparent 70%, rgb(0 0 0 / 0.03)); }
+.cork-item.strip { filter: drop-shadow(calc(var(--lift) * 6px) calc(2px + var(--lift) * 18px) calc(2px + var(--lift) * 14px) rgb(30 15 0 / 0.35)); }
+.cork-item.strip.held .tape { opacity: 0.35; }
+.cork-item.strip .pobj { box-shadow: none; }
+.tape { position: absolute; top: -10px; width: 74px; height: 26px; z-index: 3; pointer-events: none;
+  background: linear-gradient(180deg, rgb(255 253 240 / 0.62), rgb(245 240 220 / 0.5)); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  clip-path: polygon(3% 0, 97% 4%, 100% 30%, 97% 55%, 100% 100%, 2% 96%, 0 70%, 3% 45%, 0 15%); }
+.tape-l { left: -22px; top: 50%; margin-top: -13px; transform: rotate(-58deg); }
+.tape-r { right: -22px; top: 50%; margin-top: -13px; transform: rotate(62deg); }
+
+/* index card: white, blue rules, red heading rule */
+.skin-index { background: #fbfaf5; }
+.skin-index .panel-head { border-bottom: 2px solid rgb(214 72 72 / 0.55); }
+.skin-index .row { border-top-color: rgb(80 132 205 / 0.32); }
+.skin-index .panel-body { background: linear-gradient(90deg, transparent 2.15rem, rgb(214 72 72 / 0.25) 2.15rem 2.25rem, transparent 2.25rem); }
+
+/* big sticky note: Post-it yellow, the bottom lifts */
+.skin-sticky { background: linear-gradient(180deg, #f9e57f, #f4da68 85%, #ecd060); }
+.skin-sticky .row { border-top-color: rgb(120 90 0 / 0.16); }
+.skin-sticky .input { background: rgb(255 255 255 / 0.3); }
+
+/* graph paper (batch tally) */
+.skin-graph { background-color: #f7f8f2;
+  background-image: linear-gradient(rgb(70 140 110 / 0.16) 1px, transparent 1px), linear-gradient(90deg, rgb(70 140 110 / 0.16) 1px, transparent 1px);
+  background-size: 14px 14px; }
+/* kraft card (focus) */
+.skin-kraft { background: #d2b088; background-image: radial-gradient(rgb(90 60 20 / 0.12) 0.6px, transparent 0.8px); background-size: 5px 5px; }
+.skin-kraft .label { color: rgb(50 35 15 / 0.62); }
+
+/* calendar page: red header band, two ring holes */
+.skin-calendar { background: #fdfcf8; padding-top: 14px; }
+.skin-calendar::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 14px; background:
+  radial-gradient(circle at 30% 7px, #8a6a45 3.2px, transparent 3.6px), radial-gradient(circle at 70% 7px, #8a6a45 3.2px, transparent 3.6px), #e7e2d6; }
+.skin-calendar .panel-head { background: #c9312c; color: #fff; }
+.skin-calendar .panel-head .label, .skin-calendar .panel-head .panel-code { color: rgb(255 255 255 / 0.92) !important; }
+.skin-calendar .panel-head .tab { color: rgb(255 255 255 / 0.75); }
+.skin-calendar .panel-head .tab.on { background: rgb(255 255 255 / 0.22); color: #fff; }
+.skin-calendar .panel-head .iconbtn { color: #fff; }
+
+/* notepad sheet: torn perforation at the top, faint blue lines */
+.skin-notepad { background-color: #fdfdf9; padding-top: 10px;
+  background-image: repeating-linear-gradient(180deg, transparent 0 1.55rem, rgb(90 140 210 / 0.22) 1.55rem calc(1.55rem + 1px)); background-position: 0 3.2rem; }
+.skin-notepad::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 10px;
+  background: radial-gradient(circle at 50% 0, #6b4a2a 3px, transparent 3.5px) 0 0 / 16px 10px repeat-x; opacity: 0.55; }
+.skin-notepad textarea, .skin-notepad .md { font-family: "Hand", var(--sans); font-size: 1.02rem; line-height: 1.55rem; }
+
+/* quick-copy: a manila tag with an eyelet; each snippet a small tag */
+.skin-tags { background: #e9d3a1; clip-path: polygon(9% 0, 91% 0, 100% 6%, 100% 100%, 0 100%, 0 6%); }
+.skin-tags::before { content: ""; position: absolute; top: 9px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%;
+  background: #8b6a3e; box-shadow: 0 0 0 3px #f4ead2; }
+.skin-tags .panel-head { margin-top: 18px; }
+.skin-tags .row { margin: 0.3rem 0.6rem; border: 0 !important; border-radius: 3px 12px 12px 3px; background: #fbf4e2; min-height: 2.3rem;
+  box-shadow: 0 1px 2px rgb(60 40 10 / 0.25); }
+
+/* launcher: tickets with notched ends and a stub */
+.skin-tickets { background: #ece4d2; }
+.skin-tickets .row { margin: 0.35rem 0.6rem; border: 0 !important; background: #f6d79a; min-height: 2.4rem; padding-left: 1.2rem;
+  -webkit-mask: radial-gradient(circle at 0 50%, transparent 7px, #000 7.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 7px, #000 7.5px) right / 51% 100% no-repeat;
+  box-shadow: inset -2.8rem 0 0 -2.7rem rgb(120 80 20 / 0.35); }
+
+/* notes and photos added on the board */
+.user-note { aspect-ratio: 1; display: flex; flex-direction: column; }
+.note-grip { height: 1.3rem; flex: none; cursor: grab; background: linear-gradient(180deg, rgb(0 0 0 / 0.04), transparent); }
+.note-text { flex: 1; resize: none; border: 0; outline: none; background: transparent; padding: 0 0.7rem 0.7rem;
+  font-family: "Hand", var(--sans); font-size: 1.1rem; line-height: 1.35; color: #2a2622; user-select: text; }
+.note-text::placeholder { color: rgb(42 38 34 / 0.35); }
+.print-photo { padding: 5%; background: #fbfaf6; }
+.obj-tools { position: absolute; right: 4px; top: 4px; display: flex; gap: 3px; opacity: 0; transition: opacity 0.15s; z-index: 2; }
+.cork-item:hover .obj-tools { opacity: 1; }
+.obj-tools button { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; border: 0; cursor: pointer;
+  background: rgb(255 255 255 / 0.75); color: #2a2622; box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); }
+.obj-tools button i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgb(0 0 0 / 0.25); }
+.add-menu { position: absolute; z-index: 10000; display: grid; padding: 0.35rem; background: #fbfaf5; transform: rotate(-1deg);
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.25), 0 14px 24px -8px rgb(25 12 0 / 0.5); }
+.add-menu button { text-align: left; padding: 0.45rem 0.9rem; border: 0; background: none; cursor: pointer; font-family: "Hand", var(--sans); font-size: 1.05rem; color: #2a2622; }
+.add-menu button:hover { background: rgb(0 0 0 / 0.06); }
+.lightbox { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; background: rgb(12 9 6 / 0.84); cursor: zoom-out; perspective: 1400px; }
+.lb-card { position: relative; transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1); cursor: pointer; }
+.lb-face { display: block; max-width: 82vw; max-height: 84vh; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  box-shadow: 0 30px 60px rgb(0 0 0 / 0.55); user-select: none; }
+.lb-card.cut .lb-face { box-shadow: none; filter: drop-shadow(0 28px 34px rgb(0 0 0 / 0.55)); }
+.lb-back { position: absolute; max-width: none; max-height: none; object-fit: contain; }
+.lb-glare { position: absolute; inset: 0; pointer-events: none; backface-visibility: hidden; mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.22), transparent) no-repeat; background-size: 120% 90%;
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+.lb-hint { position: fixed; bottom: 2.2vh; left: 0; right: 0; text-align: center; font-family: "Hand", var(--sans); font-size: 1.05rem; color: rgb(255 248 235 / 0.7); pointer-events: none; }
+/* on paper the row buttons take no room until hovered, so titles get the width */
+.paperui .row .rowact { display: none !important; }
+.paperui .row:hover .rowact { display: flex !important; opacity: 1; }
+.skin-calendar .panel-head { gap: 0.3rem; padding: 0 0.6rem; } .skin-calendar .panel-head .tab { padding: 0.2rem 0.4rem; font-size: 0.6rem; letter-spacing: 0.03em; }
+.paperui .pobj:not(.skin-receipt) .panel-head { height: auto; min-height: 2.6rem; flex-wrap: wrap; row-gap: 0.15rem; padding-top: 0.35rem; padding-bottom: 0.35rem; }
+
+/* ═════════ web app (GitHub Pages, phones, laptops) ═════════ */
+/* the board is drawn at 1920×1080 and scaled to fit; the wall fills any space around it */
+.web-stage { position: absolute; inset: 0; overflow: hidden; background: #efe3d3; }
+.web-board { position: absolute; left: 50%; top: 50%; transform-origin: 50% 50%; }
+/* landscape only: a phone held upright gets everything turned a quarter (works with rotation lock on) */
+html.turned, html.turned body { overflow: hidden; }
+html.turned #root { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; transform: rotate(90deg) translateY(-100%); transform-origin: top left; }
+@supports (height: 100dvh) { html.turned #root { width: 100dvh; height: 100dvw; } }
+
+/* touch: photos, notes and tags drag with a finger; widgets drag by their heading so their lists still scroll */
+.cork-item { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.cork-item.widget { touch-action: pan-y; }
+.cork-item.widget .panel-head { touch-action: none; }
+.cork-item textarea, .cork-item input { -webkit-user-select: text; user-select: text; }
+
+/* an item someone is moving on another screen: lifted, gliding with their hand */
+.cork-item.remote-held { transition: left 0.09s linear, top 0.09s linear, transform 0.2s; --lift: 0.75; }
+.cork-item.remote-held .corkpin { transform: translate(-1px, -6px) scale(1.16); }
+
+/* sync status */
+.sync-dot { width: 9px; height: 9px; border-radius: 50%; background: #9a948a; flex: none; }
+.sync-dot.s-live { background: #2f9a4c; box-shadow: 0 0 0 3px rgb(47 154 76 / 0.18); }
+.sync-dot.s-connecting, .sync-dot.s-offline { background: #e0a31e; }
+.sync-dot.s-error { background: #d6302a; }
+.sync-btn.s-live { color: #2f9a4c !important; }
+.sync-btn.s-offline, .sync-btn.s-connecting { color: #c88a10 !important; }
+.sync-btn.s-error, .sync-btn.s-signed-out { color: #d6302a !important; }
+.sync-pop { position: absolute; right: 0.6rem; top: calc(100% + 10px); z-index: 50; width: 22rem; padding: 0.9rem 1rem;
+  background: #fbfaf5; color: #2a2622; transform: rotate(0.6deg); box-shadow: 0 2px 3px rgb(0 0 0 / 0.25), 0 16px 28px -8px rgb(25 12 0 / 0.5); }
+.signin-form { display: grid; gap: 0.5rem; }
+.signin-form .input { font-size: 16px; padding: 0.55rem 0.7rem; } /* 16px stops iPhone zooming into the field */
+.signin-form .btn.big { padding: 0.6rem; font-size: 0.95rem; }
+.signin-err { color: #b3261e; font-size: 0.8rem; line-height: 1.4; }
+
+/* sign-in: one index card pinned to bare cork */
+.signin-screen { position: fixed; inset: 0; display: grid; place-items: center; padding: 1rem;
+  background-color: #b88a5a;
+  background-image: radial-gradient(rgb(70 40 15 / 0.35) 0.8px, transparent 1.2px), radial-gradient(rgb(255 235 200 / 0.25) 0.7px, transparent 1.1px);
+  background-size: 7px 7px, 11px 11px; background-position: 0 0, 3px 5px;
+  box-shadow: inset 0 0 0 14px #d9b98a, inset 0 0 0 16px rgb(90 60 30 / 0.4); }
+.signin-card { position: relative; width: min(22rem, 86vw); padding: 1.6rem 1.4rem 1.3rem; background: #fbfaf5; color: #2a2622; transform: rotate(-1.2deg);
+  background-image: linear-gradient(180deg, transparent 3.3rem, rgb(214 72 72 / 0.5) 3.3rem, rgb(214 72 72 / 0.5) calc(3.3rem + 2px), transparent calc(3.3rem + 2px));
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.3), 0 14px 26px -8px rgb(25 12 0 / 0.55); }
+.signin-pin { position: absolute; left: 50%; top: -14px; margin-left: -15px; }
+.signin-card h1 { margin: 0 0 1.1rem; font-family: var(--mono); font-size: 1.05rem; letter-spacing: 0.14em; font-weight: 600; }
+.signin-card p { margin: 0 0 0.9rem; font-family: "Hand", var(--sans); font-size: 1.05rem; color: #4a433b; }
+.signin-card .input { background: #fff; border: 1px solid rgb(40 30 20 / 0.25); color: #2a2622; border-radius: 3px; }
+.signin-card .btn-accent { background: #2a2622; color: #fbfaf5; border: 0; border-radius: 3px; cursor: pointer; }
+
+/* ── Tidy: everything glides home ── */
+.paperui.tidying .cork-item { transition: left 0.75s cubic-bezier(0.3, 0.7, 0.2, 1), top 0.75s cubic-bezier(0.3, 0.7, 0.2, 1), transform 0.75s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.tidy-toast { position: absolute; left: 50%; bottom: 2.2%; z-index: 10001; display: flex; align-items: center; gap: 0.9rem; padding: 0.45rem 0.5rem 0.45rem 1rem;
+  background: #fbfaf5; color: #2a2622; font-family: "Hand", var(--sans); font-size: 1.05rem; transform: translateX(-50%) rotate(-0.6deg);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.25), 0 8px 18px -6px rgb(0 0 0 / 0.45); animation: toast-in 0.25s ease-out; }
+.tidy-toast button { border: 0; background: #2a2622; color: #fbfaf5; padding: 0.3rem 0.8rem; cursor: pointer; font: inherit; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px) rotate(-0.6deg); } }
+
+/* ── Hover peek: a bigger copy lifts off the board, over the spot it sits ── */
+.peek { position: fixed; z-index: 90; pointer-events: none; display: grid; place-items: center; animation: peek-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.peek img { max-width: 100%; max-height: 100%; object-fit: contain; box-shadow: 0 2px 3px rgb(0 0 0 / 0.3), 0 24px 48px -12px rgb(0 0 0 / 0.6); }
+.peek.cut img { box-shadow: none; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.35)) drop-shadow(0 20px 26px rgb(0 0 0 / 0.45)); }
+@keyframes peek-in { from { opacity: 0; transform: scale(0.45); } }
+@media (prefers-reduced-motion: reduce) { .peek, .tidy-toast { animation: none; } .paperui.tidying .cork-item { transition: none; } }

@@ -1,0 +1,335 @@
+[
+ {
+  "id": "s-01",
+  "file": "sample-01",
+  "label": "Photo sheet",
+  "kind": "print",
+  "cm": 15,
+  "aspect": 0.667,
+  "x": 0.8,
+  "y": 67.8,
+  "rot": -2.5,
+  "pins": [
+   "red"
+  ]
+ },
+ {
+  "id": "s-02",
+  "file": "sample-02",
+  "label": "Photo sheet",
+  "kind": "print",
+  "cm": 10,
+  "aspect": 1.5,
+  "x": 13,
+  "y": 67.3,
+  "rot": 1.5,
+  "pins": [
+   "white",
+   "white"
+  ]
+ },
+ {
+  "id": "s-03",
+  "file": "sample-03",
+  "label": "Photo sheet",
+  "kind": "print",
+  "cm": 10,
+  "aspect": 1.49,
+  "x": 22.4,
+  "y": 68.2,
+  "rot": -1.8,
+  "pins": [
+   "red"
+  ]
+ },
+ {
+  "id": "s-04",
+  "file": "sample-04",
+  "label": "Photo print",
+  "kind": "print",
+  "cm": 10,
+  "aspect": 1.5,
+  "x": 32,
+  "y": 67.5,
+  "rot": 2,
+  "pins": [
+   "yellow"
+  ]
+ },
+ {
+  "id": "s-05",
+  "file": "sample-05",
+  "label": "Photo sheet",
+  "kind": "print",
+  "cm": 10,
+  "aspect": 1.5,
+  "x": 41.6,
+  "y": 73.4,
+  "rot": -1.4,
+  "pins": [
+   "red"
+  ]
+ },
+ {
+  "id": "s-06",
+  "file": "sample-06",
+  "label": "Photo print",
+  "kind": "print",
+  "cm": 11.25,
+  "aspect": 1.333,
+  "x": 51.2,
+  "y": 72.9,
+  "rot": 1.6,
+  "pins": [
+   "blue"
+  ]
+ },
+ {
+  "id": "s-07",
+  "file": "sample-07",
+  "label": "Photo print",
+  "kind": "print",
+  "cm": 10,
+  "aspect": 1.5,
+  "x": 62.6,
+  "y": 68.1,
+  "rot": -2,
+  "pins": [
+   "white"
+  ]
+ },
+ {
+  "id": "s-08",
+  "file": "sample-08",
+  "label": "Photo print",
+  "kind": "print",
+  "cm": 10.6,
+  "aspect": 1.42,
+  "x": 71.2,
+  "y": 67.4,
+  "rot": 1.2,
+  "pins": [
+   "blue"
+  ]
+ },
+ {
+  "id": "s-09",
+  "file": "sample-09",
+  "label": "Photo booth strip",
+  "kind": "print",
+  "cm": 5,
+  "aspect": 3.04,
+  "x": 10,
+  "y": 77.6,
+  "rot": -4,
+  "pins": [
+   "green"
+  ]
+ },
+ {
+  "id": "s-10",
+  "file": "sample-10",
+  "label": "Photo booth strip",
+  "kind": "print",
+  "cm": 5,
+  "aspect": 3,
+  "x": 20.4,
+  "y": 78.2,
+  "rot": 3,
+  "pins": [
+   "yellow"
+  ]
+ },
+ {
+  "id": "s-11",
+  "file": "sample-11",
+  "label": "Photo booth strip",
+  "kind": "print",
+  "cm": 5,
+  "aspect": 3.03,
+  "x": 29.9,
+  "y": 77,
+  "rot": -3,
+  "pins": [
+   "red"
+  ]
+ },
+ {
+  "id": "s-12",
+  "file": "sample-12",
+  "label": "Photo booth strip",
+  "kind": "print",
+  "cm": 5,
+  "aspect": 3.08,
+  "x": 39.5,
+  "y": 77.8,
+  "rot": 3.5,
+  "pins": [
+   "green"
+  ]
+ },
+ {
+  "id": "s-13",
+  "file": "sample-13",
+  "label": "Photo booth strip",
+  "kind": "print",
+  "cm": 5,
+  "aspect": 3.08,
+  "x": 49,
+  "y": 76.8,
+  "rot": -2.5,
+  "pins": [
+   "white"
+  ]
+ },
+ {
+  "id": "s-14",
+  "file": "sample-14",
+  "label": "Photo booth strip",
+  "kind": "print",
+  "cm": 5,
+  "aspect": 3.08,
+  "x": 59.4,
+  "y": 77.6,
+  "rot": 3,
+  "pins": [
+   "blue"
+  ]
+ },
+ {
+  "id": "s-15",
+  "file": "sample-15",
+  "label": "Photo booth strip",
+  "kind": "print",
+  "cm": 15,
+  "aspect": 0.336,
+  "x": 1.4,
+  "y": 85.2,
+  "rot": 1.5,
+  "pins": [
+   "green",
+   "green"
+  ]
+ },
+ {
+  "id": "s-16",
+  "file": "sample-16",
+  "label": "Photo sheet",
+  "kind": "print",
+  "cm": 4.5,
+  "aspect": 0.983,
+  "x": 64.6,
+  "y": 88,
+  "rot": -5,
+  "pins": [
+   "yellow"
+  ]
+ },
+ {
+  "id": "s-17",
+  "file": "sample-17",
+  "label": "Folded note",
+  "kind": "note",
+  "cm": 7.6,
+  "aspect": 1,
+  "x": 80.2,
+  "y": 69.2,
+  "rot": -4,
+  "pins": [
+   "blue"
+  ]
+ },
+ {
+  "id": "s-18",
+  "file": "sample-18",
+  "label": "Tag",
+  "kind": "card",
+  "cm": 7.5,
+  "aspect": 1.786,
+  "x": 86.8,
+  "y": 69.8,
+  "rot": -3,
+  "pins": [
+   "green"
+  ],
+  "pin": [
+   0.42,
+   0.02
+  ]
+ },
+ {
+  "id": "s-19",
+  "file": "sample-19",
+  "back": "sample-19-back",
+  "label": "Tag",
+  "kind": "card",
+  "cm": 7.5,
+  "aspect": 1.643,
+  "x": 93,
+  "y": 70.4,
+  "rot": 4,
+  "pins": [
+   "yellow"
+  ],
+  "pin": [
+   0.42,
+   0.02
+  ]
+ },
+ {
+  "id": "s-20",
+  "file": "sample-20",
+  "back": "sample-20-back",
+  "backTurn": 90,
+  "label": "Tag",
+  "kind": "card",
+  "cm": 7.5,
+  "aspect": 1.781,
+  "x": 80.8,
+  "y": 79.6,
+  "rot": 2.5,
+  "pins": [
+   "red"
+  ],
+  "pin": [
+   0.5,
+   0.02
+  ]
+ },
+ {
+  "id": "s-21",
+  "file": "sample-21",
+  "label": "Strawberry keychain",
+  "kind": "hang",
+  "cm": 9.2,
+  "aspect": 1.365,
+  "x": 91.2,
+  "y": 82,
+  "rot": 0,
+  "pins": [
+   "white"
+  ],
+  "pin": [
+   0.546,
+   0.38
+  ]
+ },
+ {
+  "id": "s-22",
+  "file": "sample-22",
+  "label": "Wooden keychain",
+  "kind": "hang",
+  "cm": 3.2,
+  "aspect": 4.49,
+  "x": 87.6,
+  "y": 79.2,
+  "rot": 0,
+  "pins": [
+   "yellow"
+  ],
+  "pin": [
+   0.477,
+   0.041
+  ]
+ }
+]

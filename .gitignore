@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-web/
+dist-demo/
+src-tauri/target/
+src-tauri/gen/
+*.log
+.env*
+
+# private: your photos, the board item list, and screenshots of your board never go to GitHub
+board-photos/*
+!board-photos/README.md
+screenshots/
+backups/
