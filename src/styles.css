@@ -523,3 +523,5 @@ html.turned #root { position: fixed; top: 0; left: 0; width: 100vh; height: 100v
   .cork-item.strip { filter: drop-shadow(0 3px 3px rgb(30 15 0 / 0.35)); }
   .sheen { mix-blend-mode: normal; opacity: 0.6; } /* blending each gloss with what is under it is slow there too */
 }
+/* the same for each pin's blurred shadow (there are dozens): a softer, unblurred shade instead */
+@media (pointer: coarse) { .corkpin .pin-shade { filter: none !important; opacity: 0.16; } }
