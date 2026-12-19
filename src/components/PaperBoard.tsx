@@ -259,20 +259,17 @@ function Obj({ id, x, y, z, rot, w, h, s = 1, resizable = false, layer, classNam
     }
     p.dx = dx; p.dy = dy;
     if (p.pid2 !== -1) pinch();
+    paint(); // follow the finger now, not only on the next animation frame (iPhone can hold those back)
     const L = layer.current;
     if (L) streamDrag(id, x + ((dx + p.cx) / L.offsetWidth) * 100, y + ((dy + p.cy) / L.offsetHeight) * 100, props.current.rot + p.th, props.current.resizable ? p.sc : undefined);
   };
-  const up = (e: RPointerEvent<HTMLDivElement>) => {
+  // Let go: pin it where it is. Also used when the phone cancels the touch or takes the grab away mid-drag,
+  // so this screen and the others always agree on where it ended up.
+  const drop = () => {
     const p = P.current;
-    if (!e.currentTarget.hasPointerCapture(e.pointerId) || e.pointerId !== p.pid) return;
-    e.currentTarget.releasePointerCapture(e.pointerId);
+    if (!p.held) return;
     p.off?.();
-    if (!p.moved) {
-      if (onTap) onTap();
-      else if (props.current.hang) { p.thV += (Math.random() < 0.5 ? -1 : 1) * 130; wake(); }
-      return;
-    }
-    p.held = false; p.moved = false;
+    p.held = false; p.moved = false; p.pid = -1;
     el.current?.classList.remove("held");
     el.current?.classList.add("pinning");
     setTimeout(() => el.current?.classList.remove("pinning"), 360);
@@ -285,6 +282,20 @@ function Obj({ id, x, y, z, rot, w, h, s = 1, resizable = false, layer, classNam
     const nr = props.current.hang ? rot : Math.round(clamp(rot + p.th * 0.35, -14, 14) * 10) / 10;
     p.pending = true;
     moveObj(id, Math.round(nx * 100) / 100, Math.round(ny * 100) / 100, nr, props.current.resizable ? Math.round(p.sc * 1000) / 1000 : undefined);
+  };
+  const up = (e: RPointerEvent<HTMLDivElement>) => {
+    const p = P.current;
+    if (e.pointerId !== p.pid) return;
+    if (p.held) { drop(); return; } // drop first: letting go of the grab below would otherwise report a lost grab
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    p.off?.(); p.pid = -1;
+    if (onTap) onTap();
+    else if (props.current.hang) { p.thV += (Math.random() < 0.5 ? -1 : 1) * 130; wake(); }
+  };
+  const lost = (e: RPointerEvent<HTMLDivElement>) => {
+    const p = P.current;
+    if (e.pointerId !== p.pid) return;
+    if (p.held) drop(); else { p.off?.(); p.pid = -1; }
   };
 
   const style: CSSProperties = {
@@ -301,16 +312,8 @@ function Obj({ id, x, y, z, rot, w, h, s = 1, resizable = false, layer, classNam
       onPointerLeave={onHover ? () => onHover(null) : undefined}
       onPointerMove={move}
       onPointerUp={up}
-      onPointerCancel={(e) => {
-        const p = P.current;
-        if (e.pointerId !== p.pid) return;
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-        p.off?.();
-        if (p.held) {
-          p.held = false; p.moved = false; p.dx = 0; p.dy = 0; p.cx = 0; p.cy = 0; p.sc = props.current.s;
-          if (el.current) { el.current.style.width = `${props.current.w * props.current.s}%`; el.current.classList.remove("held"); }
-        }
-      }}
+      onPointerCancel={lost}
+      onLostPointerCapture={lost}
       // the header strip is a window-drag region elsewhere; on the cork it moves the strip instead
       onMouseDown={(e) => e.stopPropagation()}
     >
