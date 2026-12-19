@@ -203,6 +203,20 @@ const toDataUrl = (b: Blob) => new Promise<string>((res, rej) => {
   f.readAsDataURL(b);
 });
 
+// Pictures for the web app are sent smaller than the PC's own copies: on a phone each one is shown only a few
+// hundred pixels wide, and full-size pictures take the phone a long time to load and slow every drag.
+const WEB_SIDE = 900;
+async function webCopy(b: Blob): Promise<Blob> {
+  const img = await createImageBitmap(b);
+  const k = Math.min(1, WEB_SIDE / Math.max(img.width, img.height));
+  if (k === 1) { img.close(); return b; }
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  img.close();
+  return new Promise((res) => c.toBlob((out) => res(out ?? b), "image/webp", 0.85));
+}
+
 /** PC: upload the bundled board pictures and item list when they changed. Web: download them when the
  *  database has a newer set than the one cached on this device. */
 async function syncBoardAssets() {
@@ -210,10 +224,10 @@ async function syncBoardAssets() {
   if (hasBundledBoard()) {
     const items = boardItems();
     const files = bundledEntries();
-    const sig = hash(JSON.stringify(items) + files.map(([k, u]) => k + u).join());
+    const sig = hash(JSON.stringify(items) + files.map(([k, u]) => k + u).join() + `web${WEB_SIDE}`);
     if ((await get(ref(db, `${root}/assets_meta/sig`))).val() === sig) return;
     for (const [name, url] of files) {
-      const data = await toDataUrl(await (await fetch(url)).blob());
+      const data = await toDataUrl(await webCopy(await (await fetch(url)).blob()));
       await set(ref(db, `${root}/assets/${enc(name)}`), data);
     }
     await set(ref(db, `${root}/assets_meta/items`), JSON.stringify(items));

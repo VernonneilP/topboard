@@ -515,3 +515,11 @@ html.turned #root { position: fixed; top: 0; left: 0; width: 100vh; height: 100v
 .peek.cut img { box-shadow: none; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.35)) drop-shadow(0 20px 26px rgb(0 0 0 / 0.45)); }
 @keyframes peek-in { from { opacity: 0; transform: scale(0.45); } }
 @media (prefers-reduced-motion: reduce) { .peek, .tidy-toast { animation: none; } .paperui.tidying .cork-item { transition: none; } }
+
+/* Phones and tablets: the cut-out shadows stay still instead of growing as a thing is lifted. Redrawing a
+   blurred shadow every frame is cheap on a PC but makes an iPhone fall seconds behind the finger. */
+@media (pointer: coarse) {
+  .cutout > img, .cutout-item.hang .cutout > img { filter: drop-shadow(3px 7px 4px rgb(25 12 0 / 0.5)); }
+  .cork-item.strip { filter: drop-shadow(0 3px 3px rgb(30 15 0 / 0.35)); }
+  .sheen { mix-blend-mode: normal; opacity: 0.6; } /* blending each gloss with what is under it is slow there too */
+}
