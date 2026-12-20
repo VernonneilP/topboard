@@ -33,8 +33,17 @@ export async function flush() {
   pending.clear();
   if (!entries.length) return;
   if (store) {
-    for (const [k, v] of entries) await store.set(k, v);
-    await store.save();
+    try {
+      for (const [k, v] of entries) await store.set(k, v);
+      await store.save();
+    } catch (e) {
+      // a failed save used to vanish, leaving an old topboard.json on disk while the app ran on: keep the
+      // values (newer ones win) and try again
+      console.error("store: save failed, retrying", e);
+      for (const [k, v] of entries) if (!pending.has(k)) pending.set(k, v);
+      try { localStorage.setItem("tb:storeSaveError", JSON.stringify({ at: Date.now(), error: String(e) })); } catch { /* diagnostics only */ }
+      timer = window.setTimeout(flush, 2000);
+    }
   } else {
     for (const [k, v] of entries) {
       try {

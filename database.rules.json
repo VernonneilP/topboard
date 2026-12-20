@@ -9,6 +9,25 @@
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid"
       }
+    },
+    "claude_inbox": {
+      ".read": "auth != null",
+      "$id": {
+        ".write": "auth != null || (!data.exists() && newData.exists())",
+        ".validate": "$id.length <= 64 && newData.hasChild('type') && ((newData.child('type').val() === 'task_add' && newData.hasChildren(['list', 'title'])) || (newData.child('type').val() === 'task_done' && newData.hasChildren(['list', 'title'])) || (newData.child('type').val() === 'batch' && newData.hasChild('done')) || (newData.child('type').val() === 'note' && newData.hasChild('text')))",
+        "type": { ".validate": "newData.isString() && newData.val().matches(/^(task_add|task_done|batch|note)$/)" },
+        "list": { ".validate": "newData.isString() && newData.val().matches(/^(school|work)$/)" },
+        "title": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 140" },
+        "pri": { ".validate": "newData.isNumber() && (newData.val() === 1 || newData.val() === 2 || newData.val() === 3)" },
+        "due": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2})?$/)" },
+        "done": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+        "total": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100000" },
+        "text": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 280" },
+        "from": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "t": { ".validate": "newData.isNumber()" },
+        "applied": { ".read": true, ".validate": "auth != null" },
+        "$other": { ".validate": false }
+      }
     }
   }
 }

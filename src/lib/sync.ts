@@ -19,6 +19,8 @@ import { padSync, readPad, writePadRaw, type PadId } from "./notes";
 import { boardItems, bundledEntries, dropAdded, hasBundledBoard, loadCachedAssets, readAdded, setRemoteAssets, storeAdded } from "./assets";
 import { idbDel } from "./idb";
 import { WEB } from "./env";
+import { listenInbox } from "./inbox";
+import { mergePath } from "./merge";
 import type { BoardState } from "./types";
 import type { CorkItem } from "./cork";
 
@@ -51,6 +53,15 @@ let root = "";
 let uidNow = "";
 let unsubs: Unsubscribe[] = [];
 let base: Paths = {}; // last state agreed with the database
+// Everything this device last held, kept in localStorage beside `base` so the two always agree. The board's own
+// store (topboard.json on the PC) can come back older than this: on 2026-12-20 it reloaded a two-day-old copy and
+// the merge read every difference as a delete made here, which emptied the task lists and the batch in the
+// database. At launch, any path where the store disagrees with this record is taken from the record instead.
+let seenJson = ""; // last record written, so unchanged states are not written again
+let localChecked: Promise<void> = Promise.resolve();
+let seenTimer: number | undefined;
+let hadSeenAtLaunch = false;
+const SEEN_KEY = "tb:syncSeen";
 let pushed: Paths = {}; // last state this device sent or received
 let applying = false;
 let timer: number | undefined;
@@ -78,32 +89,6 @@ function flatten(d: unknown): Paths {
     else if (v && typeof v === "object") for (const [k2, v2] of Object.entries(v)) if (typeof v2 === "string") out[`${k}/${k2}`] = v2;
   }
   return out;
-}
-
-const keyOf = (x: unknown) => (x && typeof x === "object" && "id" in x ? String((x as { id: unknown }).id) : JSON.stringify(x));
-
-/** Three-way merge of two versions of a list of things with ids: keeps additions from both sides,
- *  honours a delete from either side, and prefers whichever side changed an item. */
-function merge3(lj: string, rj: string, bj: string | undefined): string {
-  const L = (JSON.parse(lj) ?? []) as unknown[], R = (JSON.parse(rj) ?? []) as unknown[];
-  const B = bj ? ((JSON.parse(bj) ?? []) as unknown[]) : null;
-  const mL = new Map(L.map((x) => [keyOf(x), x])), mR = new Map(R.map((x) => [keyOf(x), x]));
-  const mB = B ? new Map(B.map((x) => [keyOf(x), x])) : null;
-  const js = JSON.stringify;
-  const out: unknown[] = [];
-  const seen = new Set<string>();
-  for (const x of [...L, ...R]) {
-    const id = keyOf(x);
-    if (seen.has(id)) continue;
-    seen.add(id);
-    const l = mL.get(id), r = mR.get(id), b = mB?.get(id);
-    let v: unknown = null;
-    if (l !== undefined && r !== undefined) v = js(l) === js(r) ? l : b !== undefined && js(l) === js(b) ? r : l;
-    else if (l !== undefined) v = b !== undefined && js(b) === js(l) ? null : l; // gone remotely unless changed here
-    else if (r !== undefined) v = b !== undefined && js(b) === js(r) ? null : r; // gone here unless changed there
-    if (v !== null) out.push(v);
-  }
-  return JSON.stringify(out);
 }
 
 function apply(patch: Record<string, string | null>) {
@@ -144,6 +129,43 @@ function apply(patch: Record<string, string | null>) {
   const after = new Set((next.board as BoardState | undefined)?.photos.map((p) => p.id) ?? before);
   for (const id of before) if (!after.has(id)) { knownBlobs.delete(id); void dropAdded(id); }
   void syncAddedPhotos();
+}
+
+function markSeen() {
+  window.clearTimeout(seenTimer);
+  const json = JSON.stringify(snapshot());
+  if (json === seenJson) return;
+  try { localStorage.setItem(SEEN_KEY, json); seenJson = json; } catch (e) { console.error("sync: could not record local state", e); }
+}
+const markSeenSoon = () => { window.clearTimeout(seenTimer); seenTimer = window.setTimeout(markSeen, 300); };
+
+/** Before anything else runs: if the board's store came back older than what this device last held, put the newer
+ *  copy back (that also rewrites the store), and from then on record every change. */
+const sorted = (v: unknown): unknown =>
+  Array.isArray(v) ? v.map(sorted) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted((v as Record<string, unknown>)[k])])) : v;
+const sameJson = (a: string | undefined, b: string | undefined) =>
+  a === b || (a !== undefined && b !== undefined && JSON.stringify(sorted(JSON.parse(a))) === JSON.stringify(sorted(JSON.parse(b))));
+
+async function checkLocalCopy() {
+  let rec: Paths | null = null;
+  try { rec = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "null") as Paths | null; } catch { rec = null; }
+  hadSeenAtLaunch = !!rec;
+  if (rec) {
+    const now = snapshot();
+    const fix: Record<string, string | null> = {};
+    // pads are their own files, written from more than one window, so only the store's paths are checked
+    // compared by content: the store hands objects back with their keys sorted, so the text alone differs
+    for (const p of new Set([...Object.keys(now), ...Object.keys(rec)])) if (!p.startsWith("pad/") && !sameJson(now[p], rec[p])) fix[p] = rec[p] ?? null;
+    const paths = Object.keys(fix);
+    if (paths.length) {
+      console.warn(`sync: the local store was older than this device's last state; restored ${paths.length} path(s)`, paths);
+      try { localStorage.setItem("tb:storeHealed", JSON.stringify({ at: Date.now(), paths })); } catch { /* diagnostics only */ }
+      // whole lists and values are put back as they were; board spots missing from the record are removed
+      apply(fix);
+    }
+  }
+  markSeen();
+  useApp.subscribe(markSeenSoon);
 }
 
 const saveBase = () => { if (uidNow) localStorage.setItem(`tb:syncBase:${uidNow}`, JSON.stringify(base)); };
@@ -246,6 +268,7 @@ async function syncBoardAssets() {
 }
 
 async function start(uid: string) {
+  await localChecked; // the store must be checked before it is merged
   if (!db) return;
   uidNow = uid;
   root = `users/${uid}`;
@@ -261,23 +284,7 @@ async function start(uid: string) {
   const merged: Paths = {};
   for (const path of new Set([...Object.keys(local), ...Object.keys(remote), ...Object.keys(base)])) {
     const l = local[path], r = remote[path], b = hadBase ? base[path] : undefined;
-    let m: string | undefined;
-    if (l === r) m = l;
-    else if (path === "board_z") m = String(Math.max(Number(l ?? 0), Number(r ?? 0)));
-    else if (b === undefined) {
-      // first meeting: keep both sides' lists; for single values the PC's copy wins on its first sync,
-      // and the database's copy wins on a new phone or laptop
-      if (r === undefined) m = l;
-      else if (l === undefined) m = r;
-      else if (LISTS.has(path)) m = merge3(l, r, undefined);
-      else m = WEB ? r : l;
-    } else {
-      const lc = l !== b, rc = r !== b;
-      if (lc && !rc) m = l;
-      else if (rc && !lc) m = r;
-      else if (LISTS.has(path) && l !== undefined && r !== undefined) m = merge3(l, r, b);
-      else m = l ?? r; // both changed: the edit on this device is the latest you made here
-    }
+    const m = mergePath(path, l, r, b, { list: LISTS.has(path), web: WEB, trustEmpty: hadSeenAtLaunch });
     if (m !== undefined) merged[path] = m;
     if (m !== r) ups[`${root}/data/${path}`] = m ?? null;
     if (m !== l) take[path] = m ?? null;
@@ -314,6 +321,7 @@ async function start(uid: string) {
     for (const [k, d] of Object.entries((snap.val() ?? {}) as Record<string, Drag>)) if (d && d.by !== DEVICE) drags[dec(k)] = d;
     useSync.setState({ drags });
   }));
+  unsubs.push(listenInbox(db, DEVICE)); // Claude inbox (CLAUDE_INBOX.md)
   void syncAddedPhotos();
   void syncBoardAssets().catch((e) => useSync.setState({ error: errText(e) }));
 }
@@ -343,6 +351,7 @@ export function initSync() {
   const app = initializeApp(firebaseConfig);
   auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
   db = getDatabase(app);
+  localChecked = checkLocalCopy().catch((e) => console.error("sync: local check failed", e));
   onAuthStateChanged(auth, (u) => {
     stop();
     if (u) {
